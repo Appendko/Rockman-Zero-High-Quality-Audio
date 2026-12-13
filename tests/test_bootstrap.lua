@@ -137,6 +137,11 @@ return function(T)
       end,
     }
     local painter = setmetatable({}, { __index = function() return function() end end })
+    -- real mGBA: setFontSize on the built-in default font fails with "Invalid key"
+    painter.loadFont = function(self) self.font_loaded = true end
+    painter.setFontSize = function(self)
+      if not rawget(self, "font_loaded") then error("Invalid key\nstack traceback:\n\t[C]: in ?") end
+    end
     painter.drawText = function(self, s)
       if draw_fails then error("no font") end
       env.drawn = env.drawn or {}
@@ -159,6 +164,21 @@ return function(T)
     for _, s in ipairs(env.prints) do if tostring(s):find("on-screen text disabled", 1, true) then n = n + 1 end end
     T.eq(n, 1)
     T.contains(env.buffer, "LQ")
+  end
+
+  t["mGBA 0.11 fallback message is one line"] = function()
+    reset()
+    local env = new_env()
+    fake_lcm(env)
+    fake_mgba(env, z3_ram())
+    fake_canvas(env, true)
+    local ok, err = pcall(dofile, T.root .. "/RMZ_HQAudio.lua")
+    T.ok(ok, tostring(err))
+    env.cb.frame(); env.cb.frame()
+    reset()
+    for _, s in ipairs(env.prints) do
+      if tostring(s):find("on-screen text disabled", 1, true) then T.eq(tostring(s):find("\n", 1, true), nil) end
+    end
   end
 
   t["mGBA 0.11 canvas draws marks"] = function()

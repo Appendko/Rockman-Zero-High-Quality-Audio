@@ -50,8 +50,7 @@ local function draw_canvas()
   local w, h = canvas:screenWidth(), canvas:screenHeight()
   if not layer then
     layer = canvas:newLayer(w, h)
-    painter = image.newPainter(layer.image)
-    painter:setFontSize(9)
+    painter = image.newPainter(layer.image) -- default font: setFontSize only works after loadFont
   end
   painter:setBlend(false)
   painter:setFill(true)
@@ -73,7 +72,7 @@ local function redraw()
   if has_canvas then
     local ok, err = pcall(draw_canvas)
     if ok then return end
-    console:log("HQAudio: on-screen text disabled: " .. tostring(err))
+    console:log("HQAudio: on-screen text disabled: " .. (tostring(err):match("^[^\n]*")))
     has_canvas, layer, painter = false, nil, nil
   end
   if not buffer then buffer = console:createBuffer("HQAudio") end
