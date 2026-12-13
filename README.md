@@ -4,7 +4,7 @@ Lua scripts for **mGBA** and **BizHawk** that replace the GBA music of Rockman Z
 JP/US/EU) with the **Remastered Tracks Rockman Zero** recordings, using the
 [Luacousma](https://github.com/Appendko/luacousma) audio module.
 
-The 2016 version for VBA-rerecording (proteaAudio) is on the [`v1` branch](../../tree/v1).
+The 2016 version for VBA-rerecording (proteaAudio) is on the [`v1` branch](https://github.com/Appendko/Rockman-Zero-High-Quality-Audio/tree/v1).
 
 The scripts:
 - read which song the game is playing,
@@ -22,11 +22,13 @@ The scripts:
 
 ## Install
 
-1. Download the release zip and extract it anywhere, e.g. `C:\Emu\RMZ_HQAudio`.
+1. Download the release zip and extract it. This gives a folder such as `C:\Emu\RMZ_HQAudio-v2.0.0`.
+   Use a folder path with ASCII characters only (letters, digits, `_`, `-`): file paths with non-ASCII
+   characters may fail in the emulators' Lua.
 2. Put the audio files of each game into `music/Z1` ... `music/Z4`, named as in that folder's `FileList.txt`
    (`01.ogg`, `02.ogg`, ...). OGG, FLAC, WAV and MP3 work; the extension is found automatically.
-3. **BizHawk only:** open `RMZ_HQAudio.lua` in a text editor and set the folder, for example
-   `local RMZ_DIR         = [[C:\Emu\RMZ_HQAudio]]`.
+3. **BizHawk only:** open `RMZ_HQAudio.lua` in a text editor and set `RMZ_DIR` to the folder that contains `RMZ_HQAudio.lua`, for example
+   `local RMZ_DIR         = [[C:\Emu\RMZ_HQAudio-v2.0.0]]`.
 
 ## Run
 
@@ -42,12 +44,12 @@ At the top of `RMZ_HQAudio.lua`:
 | Setting | Default | Meaning |
 |---|---|---|
 | `RMZ_DIR` | `nil` | folder of the script; found automatically in mGBA, required in BizHawk |
-| `MUSIC_DIR` | `nil` | music folder; default `RMZ_DIR/music` |
+| `MUSIC_DIR` | `nil` | music folder (must be an absolute path when set); default `RMZ_DIR/music` |
 | `VOLUME` | `50` | 0-100; 50 is the original loudness |
 | `NOWPLAYING` | `true` | write the current title to `NowPlaying.txt` (e.g. for an OBS text source) |
-| `NOWPLAYING_FILE` | `nil` | path of that file; default `RMZ_DIR/NowPlaying.txt` |
+| `NOWPLAYING_FILE` | `nil` | path of that file (must be an absolute path when set); default `RMZ_DIR/NowPlaying.txt` |
 | `SHOW_MARK` | `true` | show `HQ` (Remastered Track playing) or `LQ` (GBA music) |
-| `TAS_SAFE` | `true` | BizHawk: do not change RAM while a movie plays back, so movies stay in sync |
+| `TAS_SAFE` | `true` | BizHawk: do not change RAM while a movie is recording or playing back, so movies stay in sync |
 | `LOG_FILE` | `nil` | also write messages to this file (attach it to bug reports) |
 
 ## Hotkeys and marks
@@ -60,7 +62,7 @@ At the top of `RMZ_HQAudio.lua`:
 
 The music keeps playing while the emulator is paused, and plays at normal speed during fast-forward.
 
-Muting changes a few bytes of RAM. In BizHawk, `TAS_SAFE` skips that while a movie plays back (the GBA music
+Muting changes a few bytes of RAM. In BizHawk, `TAS_SAFE` skips that while a movie is recording or playing back (the GBA music
 then plays together with the Remastered Track). mGBA has no movie support for scripts.
 
 ## FileList.txt
@@ -86,6 +88,7 @@ JP-code  US-code  EU-code  file  title  [options]  [--comment]
 | Message | Fix |
 |---|---|
 | `cannot find the script folder` | set `RMZ_DIR` (BizHawk always needs it) |
+| `cannot load rmz/...` | set `RMZ_DIR` to the folder that contains `RMZ_HQAudio.lua`, and keep the `rmz` folder next to it |
 | `cannot load Luacousma` | keep `lib/mgba` and `lib/bizhawk` next to the script; use a supported emulator version |
 | `track(s) not found` | check the audio file names against `FileList.txt` |
 | `is not a supported Rockman Zero game` | only Rockman Zero 1-4 / Mega Man Zero 1-4 are supported |

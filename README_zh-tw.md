@@ -4,7 +4,7 @@
 換成 **Remastered Tracks Rockman Zero** 的音軌播放。音訊模組使用
 [Luacousma](https://github.com/Appendko/luacousma)。
 
-2016 年的 VBA-rerecording 版（proteaAudio）保留在 [`v1` 分支](../../tree/v1)。
+2016 年的 VBA-rerecording 版（proteaAudio）保留在 [`v1` 分支](https://github.com/Appendko/Rockman-Zero-High-Quality-Audio/tree/v1)。
 
 腳本會：
 - 讀取遊戲目前播放的曲目，
@@ -22,11 +22,12 @@
 
 ## 安裝
 
-1. 下載 release 壓縮檔，解壓縮到任意位置，例如 `C:\Emu\RMZ_HQAudio`。
+1. 下載 release 壓縮檔，解壓縮，會得到類似 `C:\Emu\RMZ_HQAudio-v2.0.0` 的資料夾。
+   資料夾路徑請只用 ASCII 字元（英文字母、數字、`_`、`-`）：含非 ASCII 字元的路徑在模擬器的 Lua 中可能無法讀取。
 2. 把各遊戲的音訊檔放進 `music/Z1` ... `music/Z4`，檔名依照該資料夾的 `FileList.txt`
    （`01.ogg`、`02.ogg`……）。支援 OGG、FLAC、WAV、MP3，副檔名會自動判斷。
-3. **僅 BizHawk：** 用文字編輯器打開 `RMZ_HQAudio.lua`，設定資料夾，例如
-   `local RMZ_DIR         = [[C:\Emu\RMZ_HQAudio]]`。
+3. **僅 BizHawk：** 用文字編輯器打開 `RMZ_HQAudio.lua`，把 `RMZ_DIR` 設為包含 `RMZ_HQAudio.lua` 的資料夾，例如
+   `local RMZ_DIR         = [[C:\Emu\RMZ_HQAudio-v2.0.0]]`。
 
 ## 執行
 
@@ -42,12 +43,12 @@
 | 設定 | 預設值 | 說明 |
 |---|---|---|
 | `RMZ_DIR` | `nil` | 腳本所在資料夾；mGBA 會自動找到，BizHawk 必須設定 |
-| `MUSIC_DIR` | `nil` | 音樂資料夾；預設 `RMZ_DIR/music` |
+| `MUSIC_DIR` | `nil` | 音樂資料夾（設定時必須是絕對路徑）；預設 `RMZ_DIR/music` |
 | `VOLUME` | `50` | 0-100；50 為原本的音量 |
 | `NOWPLAYING` | `true` | 把目前曲名寫入 `NowPlaying.txt`（例如給 OBS 文字來源使用） |
-| `NOWPLAYING_FILE` | `nil` | 該檔案的路徑；預設 `RMZ_DIR/NowPlaying.txt` |
+| `NOWPLAYING_FILE` | `nil` | 該檔案的路徑（設定時必須是絕對路徑）；預設 `RMZ_DIR/NowPlaying.txt` |
 | `SHOW_MARK` | `true` | 顯示 `HQ`（播放 Remastered Track）或 `LQ`（GBA 音樂） |
-| `TAS_SAFE` | `true` | BizHawk：播放錄影（movie）時不修改記憶體，避免錄影不同步 |
+| `TAS_SAFE` | `true` | BizHawk：錄製或播放錄影（movie）時不修改記憶體，避免錄影不同步 |
 | `LOG_FILE` | `nil` | 同時把訊息寫入這個檔案（回報問題時請附上） |
 
 ## 快捷鍵與標示
@@ -60,7 +61,7 @@
 
 模擬器暫停時音樂會繼續播放；快轉時音樂維持正常速度。
 
-靜音會修改幾個位元組的記憶體。BizHawk 在播放錄影時，`TAS_SAFE` 會略過這個動作（此時 GBA 音樂會與
+靜音會修改幾個位元組的記憶體。BizHawk 在錄製或播放錄影時，`TAS_SAFE` 會略過這個動作（此時 GBA 音樂會與
 Remastered Track 一起播放）。mGBA 沒有提供腳本使用的錄影功能。
 
 ## FileList.txt
@@ -85,6 +86,7 @@ Remastered Track 一起播放）。mGBA 沒有提供腳本使用的錄影功能�
 | 訊息 | 解決方式 |
 |---|---|
 | `cannot find the script folder` | 設定 `RMZ_DIR`（BizHawk 一定要設定） |
+| `cannot load rmz/...` | 把 `RMZ_DIR` 設為包含 `RMZ_HQAudio.lua` 的資料夾，並讓 `rmz` 資料夾放在它旁邊 |
 | `cannot load Luacousma` | `lib/mgba` 與 `lib/bizhawk` 要放在腳本旁邊；使用支援的模擬器版本 |
 | `track(s) not found` | 對照 `FileList.txt` 檢查音訊檔名 |
 | `is not a supported Rockman Zero game` | 只支援洛克人 Zero 1-4／Mega Man Zero 1-4 |
