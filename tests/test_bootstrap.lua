@@ -101,6 +101,8 @@ return function(T)
   end
 
   t["Luacousma missing: one clear message, no loop"] = function()
+    local staged = io.open(T.root .. "/lib/mgba/luacousma.dll", "rb")
+    if staged then staged:close(); return end -- a real DLL is staged; this case needs an empty lib/
     reset()
     local env = new_env()
     fake_mgba(env, z3_ram())
