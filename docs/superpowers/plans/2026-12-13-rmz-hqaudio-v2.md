@@ -2188,9 +2188,10 @@ and **no** `.ogg`/`.wav`/`.flac`/`.mp3` and no `tests/` or `docs/` entries.
 ```bash
 RMZ_TEST_ROOT="$(pwd -W)" lua5.4 tests/run.lua
 RMZ_TEST_ROOT="$(pwd -W)" lua5.1 tests/run.lua
-git grep -nE '[A-Za-z]:\\\\(Games|Users)|[A-Za-z]:/(Games|Users)|/[a-z]/Games/|Zero3Boost|\(J\)\.gba' -- . ':!docs/local-paths.md' || echo "no machine paths"
+# privacy check: for each value in the git-ignored docs/local-paths.md run
+# git grep -nF '<value>' -- . ':!docs/local-paths.md'   (must find nothing)
 ```
-Expected: `51 passed, 0 failed` twice; `no machine paths` (any hit must be checked against `docs/local-paths.md` and removed).
+Expected: `51 passed, 0 failed` twice; no hit for any value listed in `docs/local-paths.md`; any hit must be removed.
 
 - [ ] **Step 6: Commit**
 
