@@ -36,19 +36,22 @@ function M.new(o)
     end
   end
 
-  local function stop()
+  -- keep_title: a direct switch to another track must not blank NowPlaying in between.
+  local function stop(keep_title)
     if st.sound then st.sound:stop() end
     st.sound, st.playing = nil, nil
-    set_title("")
+    if not keep_title then set_title("") end
   end
 
   local function play(code)
     local t = st.tracks[code]
-    local sound, msg = lcm.play(t.path, {
+    local ok, sound, msg = pcall(lcm.play, t.path, {
       loop = true, loop_start = t.loop_start, loop_end = t.loop_end, volume = st.volume / 50,
     })
+    if not ok then sound, msg = nil, sound end
     if not sound then
       st.failed[code] = true
+      set_title("")
       log(string.format("HQAudio: cannot play %s, the GBA music plays instead: %s", t.path, tostring(msg)))
       return
     end
@@ -69,7 +72,7 @@ function M.new(o)
     end
     local dir = o.music_dir .. "/" .. g.game
     local tracks, warnings = filelist.load(dir, g.region)
-    for _, w in ipairs(warnings) do log("HQAudio: " .. w) end
+    for _, w in ipairs(warnings or {}) do log("HQAudio: " .. w) end
     if not tracks then return end
     local n = 0
     for _ in pairs(tracks) do n = n + 1 end
@@ -122,7 +125,7 @@ function M.new(o)
       stop()
     elseif st.tracks[code] and not st.failed[code] then
       if st.playing ~= code then
-        stop()
+        stop(true)
         play(code)
       elseif st.sound:state() == "stopped" then
         st.sound, st.playing = nil, nil
