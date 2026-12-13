@@ -16,7 +16,7 @@ In scope:
 
 Out of scope (later work):
 - **b'**: VBA-rr support through a Lua 5.1 build of Luacousma (built in the Luacousma repo). This design keeps the
-  RMZ scripts Lua 5.1-compatible so that b' only adds an adapter (`rmz/emu_vbarr.lua`).
+  RMZ scripts Lua 5.1-compatible so that b' only adds an adapter (`rmz/host_vbarr.lua`).
 - Following the emulator's pause state (music keeps playing when the emulator is paused).
 - Loop points given in seconds (would need `sound:sample_rate()` in Luacousma).
 
@@ -40,8 +40,8 @@ RMZ_HQAudio.lua            entry: user settings block + bootstrap (the only file
 rmz/core.lua               per-frame logic: game detection, mute, play/stop, mapping, hotkeys, marks
 rmz/games.lua              data: ROM codes, per-game/region addresses, mapping rules
 rmz/filelist.lua           FileList parsing + file resolution (pure Lua)
-rmz/emu_mgba.lua           emulator adapter
-rmz/emu_bizhawk.lua        emulator adapter
+rmz/host_mgba.lua          emulator adapter
+rmz/host_bizhawk.lua       emulator adapter
 lib/mgba/luacousma.dll     Luacousma mGBA build (embeds Lua 5.4.7)
 lib/bizhawk/luacousma.dll  Luacousma BizHawk build (links BizHawk's lua54.dll)
 music/Z1..Z4/FileList.txt  track lists; users put their audio files next to them
@@ -55,7 +55,7 @@ Byte and word values are read with the adapter's sized reads, so no bit operatio
 
 ## 4. Emulator adapter
 
-Each `rmz/emu_<name>.lua` returns a table with this interface; `core` uses nothing else from the emulator.
+Each `rmz/host_<name>.lua` returns a table (called `host`, never `emu`, which is a global in both emulators) with this interface; `core` uses nothing else from the emulator. It also has `log(str)`.
 
 | Field | Meaning | mGBA | BizHawk |
 |---|---|---|---|
@@ -78,7 +78,7 @@ Rules:
 
 ## 5. Bootstrap (`RMZ_HQAudio.lua`)
 
-Settings block:
+Settings block (locals, so nothing leaks into BizHawk's shared Lua state):
 
 ```lua
 RMZ_DIR         = nil   -- folder of this script. mGBA: auto-detected. BizHawk: REQUIRED, absolute path.
@@ -88,12 +88,13 @@ NOWPLAYING      = true  -- write the current title to a text file (for OBS)
 NOWPLAYING_FILE = nil   -- default RMZ_DIR .. "/NowPlaying.txt"
 SHOW_MARK       = true  -- HQ/LQ mark on screen
 TAS_SAFE        = true  -- do not write the mute bytes during movie playback
+LOG_FILE        = nil   -- also append messages to this file (bug reports, smoke tests)
 ```
 
 Steps:
 1. Resolve `RMZ_DIR`: the setting, else the directory from `debug.getinfo(1, "S").source`. If neither yields an
    absolute folder (BizHawk without the setting), print one message explaining how to set it and stop.
-2. Detect the emulator; `dofile(RMZ_DIR .. "/rmz/emu_<name>.lua")`. Own modules are always loaded with `dofile`
+2. Detect the emulator; `dofile(RMZ_DIR .. "/rmz/host_<name>.lua")`. Own modules are always loaded with `dofile`
    (independent of mGBA's custom `require`).
 3. Load Luacousma from `RMZ_DIR/lib/<emu>/luacousma.dll`: prepend that absolute folder to `package.cpath`, then
    `require("luacousma")`. **To verify during implementation:** whether mGBA's `require` honours a cpath pointing to
@@ -135,7 +136,7 @@ JP<TAB>US<TAB>EU<TAB>file<TAB>title[<TAB>key=value ...][<TAB>--comment]
   - A malformed value (not a non-negative integer, or start ≥ end): one warning; the track loops the whole file.
   - Unknown key: one warning; ignored (reserved for later options such as `volume=`).
 - **File resolution**, once per game load, result cached:
-  - `file` with an extension: used as given (relative to `music/<Zn>/`).
+  - `file` ending in `.ogg`/`.flac`/`.wav`/`.mp3` (case-insensitive): used as given (relative to `music/<Zn>/`). Any other name, including names with other dots such as `Mr. X`, is treated as having no extension.
   - `file` without an extension: try `.ogg`, `.flac`, `.wav`, `.mp3` in that order with `io.open`.
   - Not found: listed in one warning; that code plays the GBA music (no mute).
 - Format detection itself is left to Luacousma (miniaudio sniffs content). Note: Luacousma reads LOOP tags only from
@@ -199,7 +200,7 @@ games and regions as ROMs become available.
 
 ## 11. Release
 
-- Zip contents: section 3 layout without `tests/` and `docs/`; no audio.
+- Zip contents: section 3 layout without `tests/`, `tools/` and `docs/`, plus `lib/LUACOUSMA_NOTICES.md`; no audio.
 - The Luacousma DLLs come from a Luacousma binary release, which waits on the pending BizHawk check; the RMZ
   release follows it.
 - README (English + Traditional Chinese): obtaining and placing the Remastered Tracks, setting `RMZ_DIR`, FileList
