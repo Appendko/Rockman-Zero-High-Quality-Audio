@@ -90,6 +90,7 @@ Remastered Track 一起播放）。mGBA 沒有提供腳本使用的錄影功能�
 | `cannot load Luacousma` | `lib/mgba` 與 `lib/bizhawk` 要放在腳本旁邊；使用支援的模擬器版本 |
 | `track(s) not found` | 對照 `FileList.txt` 檢查音訊檔名 |
 | `is not a supported Rockman Zero game` | 只支援洛克人 Zero 1-4／Mega Man Zero 1-4 |
+| `on-screen text disabled: Invalid key` | 部分 mGBA 0.11 開發版的腳本無法在畫面上寫字；`HQ` / `LQ` 標示照常顯示，曲名與音樂代碼改顯示在腳本主控台。不需處理 |
 
 ## 授權
 

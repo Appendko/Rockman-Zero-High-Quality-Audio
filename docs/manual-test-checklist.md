@@ -10,7 +10,7 @@ via Tools > Scripting), BizHawk 2.11.1 (`$BIZHAWK_DIR`, set `RMZ_DIR` first).
 |---|---|---|---|---|
 | 1 | Script loads; console shows `HQAudio 2.0.0 on ...` and `Z3 (JP), 40 tracks` | | | |
 | 2 | Title screen: HD title music, GBA music silent, `HQ` mark (0.10.5: console buffer "HQAudio") | | | |
-| 3 | Start a stage: music switches; track title shown as a message | | | |
+| 3 | Start a stage: music switches; track title shown as a message (0.11 builds with the painter bug: in the console) | | | |
 | 4 | Boss encounter and boss theme switch correctly | | | |
 | 5 | Mission result screen | | | |
 | 6 | Pause the emulator: HD music keeps playing (expected default) | | | |

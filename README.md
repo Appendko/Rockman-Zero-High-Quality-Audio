@@ -92,6 +92,7 @@ JP-code  US-code  EU-code  file  title  [options]  [--comment]
 | `cannot load Luacousma` | keep `lib/mgba` and `lib/bizhawk` next to the script; use a supported emulator version |
 | `track(s) not found` | check the audio file names against `FileList.txt` |
 | `is not a supported Rockman Zero game` | only Rockman Zero 1-4 / Mega Man Zero 1-4 are supported |
+| `on-screen text disabled: Invalid key` | some mGBA 0.11 development builds cannot draw text from scripts; the `HQ` / `LQ` mark is still drawn, and track titles and the music code appear in the scripting console instead. Nothing to fix |
 
 ## License
 
