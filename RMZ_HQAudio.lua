@@ -36,6 +36,8 @@ if not host_name then
   return
 end
 
+if LOG_FILE and not logfile then log("HQAudio: cannot open LOG_FILE " .. tostring(LOG_FILE)) end
+
 local function dirname(p) return p and p:match("^(.*)[/\\][^/\\]*$") end
 
 local function is_absolute(p)
@@ -75,7 +77,10 @@ local core = filelist and load_module("core")
 if not core then return end
 
 -- BizHawk needs an absolute folder here (it changes the DLL search path).
-package.cpath = (dir .. "/lib/" .. host_name):gsub("/", "\\") .. "\\?.dll;" .. package.cpath
+local cpath_entry = (dir .. "/lib/" .. host_name):gsub("/", "\\") .. "\\?.dll;"
+if not package.cpath:find(cpath_entry, 1, true) then
+  package.cpath = cpath_entry .. package.cpath
+end
 local ok, lcm = pcall(require, "luacousma")
 if not ok then
   log("HQAudio: cannot load Luacousma (lib/" .. host_name .. "/luacousma.dll): " .. tostring(lcm))
@@ -93,8 +98,7 @@ local player = core.new({
 })
 
 host.on_exit(function()
-  player.shutdown()
-  lcm.stop_all()
+  player.shutdown() -- stops our sounds only; scripts share one Lua state, so no lcm.stop_all()
 end)
 
 log("HQAudio " .. VERSION .. " on " .. host_name .. " | " .. lcm.version())

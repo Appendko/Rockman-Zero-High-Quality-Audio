@@ -42,7 +42,7 @@ function T.contains(list, needle, msg)
 end
 
 local FILES = { "test_games.lua", "test_filelist.lua", "test_core.lua", "test_bootstrap.lua" }
-local passed, failed = 0, 0
+local passed, failed, skipped = 0, 0, 0
 print(_VERSION)
 for _, f in ipairs(FILES) do
   local path = root .. "/tests/" .. f
@@ -57,7 +57,10 @@ for _, f in ipairs(FILES) do
     table.sort(names)
     for _, name in ipairs(names) do
       local ok, err = pcall(cases[name])
-      if ok then
+      if ok and err == "skip" then
+        skipped = skipped + 1
+        print("skip " .. f .. " :: " .. name)
+      elseif ok then
         passed = passed + 1
       else
         failed = failed + 1
@@ -66,5 +69,5 @@ for _, f in ipairs(FILES) do
     end
   end
 end
-print(string.format("%d passed, %d failed", passed, failed))
+print(string.format("%d passed, %d failed, %d skipped", passed, failed, skipped))
 os.exit(failed == 0 and 0 or 1)

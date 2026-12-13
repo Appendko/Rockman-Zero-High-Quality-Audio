@@ -20,6 +20,10 @@ while read -r f; do
   cp "$f" "$OUT/$f"
 done
 cp -r lib "$OUT/lib"
-powershell -NoProfile -Command "Compress-Archive -Path '$(cygpath -w "$OUT")' -DestinationPath '$(cygpath -w "$OUT.zip")'"
+# Windows bsdtar (not GNU tar from Git Bash) writes zip entries with forward slashes.
+BSDTAR="$(cygpath -u "$SYSTEMROOT")/System32/tar.exe"
+"$BSDTAR" -a -cf "$(cygpath -w "$OUT.zip")" -C "$(cygpath -w "$ROOT/build/release")" "$NAME"
 echo "built $OUT.zip"
-powershell -NoProfile -Command "Add-Type -A System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::OpenRead('$(cygpath -w "$OUT.zip")').Entries | ForEach-Object { \$_.FullName }"
+LISTING="$("$BSDTAR" -tf "$(cygpath -w "$OUT.zip")")"
+[ -n "$LISTING" ] || { echo "zip listing is empty"; exit 1; }
+echo "$LISTING"

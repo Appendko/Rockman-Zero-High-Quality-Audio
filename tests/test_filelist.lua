@@ -85,6 +85,12 @@ return function(T)
     T.eq(e[0x0010].loop_start, 5); T.eq(e[0x0010].loop_end, nil)
   end
 
+  t["loopend without loopstart is passed alone"] = function()
+    local e, w = fl.parse("0x0010\t0x0011\t0x0012\t11\tR\tloopend=20\n", "JP")
+    T.eq(e[0x0010].loop_start, nil); T.eq(e[0x0010].loop_end, 20)
+    T.eq(#w, 0)
+  end
+
   t["bad loop values are ignored with warnings"] = function()
     local cases = {
       { "loopstart=abc", "bad value for loopstart" },

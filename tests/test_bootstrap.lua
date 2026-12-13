@@ -43,7 +43,8 @@ return function(T)
                   write_u8 = function(a, v, d) env.writes[#env.writes + 1] = a end }
     _G.gui = { text = function(x, y, s) env.texts[#env.texts + 1] = s end,
                addmessage = function(s) env.prints[#env.prints + 1] = "msg:" .. s end }
-    _G.input = { get = function() return {} end }
+    env.input_calls = 0
+    _G.input = { get = function() env.input_calls = env.input_calls + 1; return {} end }
     _G.movie = { mode = function() return "INACTIVE" end }
     _G.print = function(s) env.prints[#env.prints + 1] = tostring(s) end
   end
@@ -80,8 +81,33 @@ return function(T)
     T.eq(#env.writes, 0)
     T.ok(cpath_after:find("\\lib\\bizhawk\\?.dll;", 1, true), "cpath has lib\\bizhawk: " .. cpath_after)
     T.eq(#env.exits, 1)
-    env.exits[1]()
-    T.eq(env.stopped, true)
+    local eok, eerr = pcall(env.exits[1])
+    T.ok(eok, tostring(eerr))
+    T.eq(env.stopped, nil) -- scripts share one Lua state: never stop other scripts' sounds
+    T.ok(env.input_calls <= env.frames, "input.get at most once per frame: " .. env.input_calls .. " calls, " .. env.frames .. " frames")
+  end
+
+  t["BizHawk: running twice puts the lib folder in cpath once"] = function()
+    reset()
+    local before = package.cpath
+    local entry
+    for i = 1, 2 do
+      local env = new_env()
+      fake_lcm(env)
+      fake_bizhawk(env, z3_ram(), 2)
+      pcall(dofile, T.root .. "/RMZ_HQAudio.lua")
+      reset()
+    end
+    local after = package.cpath
+    package.cpath = before
+    local pat = "\\lib\\bizhawk\\?.dll;"
+    local n, init = 0, 1
+    while true do
+      local a, b = after:find(pat, init, true)
+      if not a then break end
+      n = n + 1; init = b + 1
+    end
+    T.eq(n, 1)
   end
 
   t["mGBA 0.10 style: frame callback, console buffer marks"] = function()
@@ -100,9 +126,58 @@ return function(T)
     T.contains(env.buffer, "LQ")
   end
 
+  local function fake_canvas(env, draw_fails)
+    _G.C = nil
+    _G.canvas = {
+      screenWidth = function() return 240 end, screenHeight = function() return 160 end,
+      newLayer = function()
+        local layer = { image = {} }
+        layer.update = function() env.updates = (env.updates or 0) + 1 end
+        return layer
+      end,
+    }
+    local painter = setmetatable({}, { __index = function() return function() end end })
+    painter.drawText = function(self, s)
+      if draw_fails then error("no font") end
+      env.drawn = env.drawn or {}
+      env.drawn[#env.drawn + 1] = s
+    end
+    _G.image = { newPainter = function() return painter end }
+  end
+
+  t["mGBA 0.11 canvas failure falls back to console buffer"] = function()
+    reset()
+    local env = new_env()
+    fake_lcm(env)
+    fake_mgba(env, z3_ram())
+    fake_canvas(env, true)
+    local ok, err = pcall(dofile, T.root .. "/RMZ_HQAudio.lua")
+    T.ok(ok, tostring(err))
+    env.cb.frame(); env.cb.frame()
+    reset()
+    local n = 0
+    for _, s in ipairs(env.prints) do if tostring(s):find("on-screen text disabled", 1, true) then n = n + 1 end end
+    T.eq(n, 1)
+    T.contains(env.buffer, "LQ")
+  end
+
+  t["mGBA 0.11 canvas draws marks"] = function()
+    reset()
+    local env = new_env()
+    fake_lcm(env)
+    fake_mgba(env, z3_ram())
+    fake_canvas(env, false)
+    local ok, err = pcall(dofile, T.root .. "/RMZ_HQAudio.lua")
+    T.ok(ok, tostring(err))
+    env.cb.frame(); env.cb.frame()
+    reset()
+    T.contains(env.drawn or {}, "LQ")
+    T.ok((env.updates or 0) >= 1, "layer:update called")
+  end
+
   t["Luacousma missing: one clear message, no loop"] = function()
     local staged = io.open(T.root .. "/lib/mgba/luacousma.dll", "rb")
-    if staged then staged:close(); return end -- a real DLL is staged; this case needs an empty lib/
+    if staged then staged:close(); return "skip" end -- a real DLL is staged; this case needs an empty lib/
     reset()
     local env = new_env()
     fake_mgba(env, z3_ram())

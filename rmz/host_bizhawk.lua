@@ -6,6 +6,7 @@ local H = { name = "bizhawk" }
 local DOMAIN = "System Bus"
 local KEYS = { pageup = { "PageUp", "Prior" }, pagedown = { "PageDown", "Next" }, home = { "Home" }, ["end"] = { "End" } }
 local POS = { mark = { 2, 2 }, code = { 30, 2 } }
+local pressed_cache = {} -- input.get() result of the current frame
 local slots = {} -- slot -> { text, color }; gui.text lasts one frame, so run() redraws every frame
 
 function H.read8(a) return memory.read_u8(a, DOMAIN) end
@@ -21,19 +22,22 @@ function H.text(slot, s, color)
 end
 
 function H.key_down(name)
-  local pressed = input.get()
   for _, k in ipairs(KEYS[name] or {}) do
-    if pressed[k] then return true end
+    if pressed_cache[k] then return true end
   end
   return false
 end
 
-function H.movie_playing() return movie.mode() == "PLAY" end
+function H.movie_playing() -- RECORD too: no RAM writes while a movie is active
+  local m = movie.mode()
+  return m == "PLAY" or m == "RECORD"
+end
 
 function H.on_exit(fn) event.onexit(fn) end
 
 function H.run(on_frame)
   while true do
+    pressed_cache = input.get() or {}
     on_frame()
     for slot, t in pairs(slots) do
       local p = POS[slot] or { 2, 20 }

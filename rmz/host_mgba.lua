@@ -46,34 +46,40 @@ function H.message(s)
   end
 end
 
+local function draw_canvas()
+  local w, h = canvas:screenWidth(), canvas:screenHeight()
+  if not layer then
+    layer = canvas:newLayer(w, h)
+    painter = image.newPainter(layer.image)
+    painter:setFontSize(9)
+  end
+  painter:setBlend(false)
+  painter:setFill(true)
+  painter:setStrokeWidth(0)
+  painter:setFillColor(0x00000000)
+  painter:drawRectangle(0, 0, w, h)
+  painter:setBlend(true)
+  painter:setStrokeWidth(1)
+  painter:setStrokeColor(0xFF000000)
+  for slot, t in pairs(slots) do
+    local p = POS[slot] or { 2, 20 }
+    painter:setFillColor(COLORS[t[2]] or COLORS.white)
+    painter:drawText(t[1], p[1], p[2])
+  end
+  layer:update()
+end
+
 local function redraw()
   if has_canvas then
-    local w, h = canvas:screenWidth(), canvas:screenHeight()
-    if not layer then
-      layer = canvas:newLayer(w, h)
-      painter = image.newPainter(layer.image)
-      painter:setFontSize(9)
-    end
-    painter:setBlend(false)
-    painter:setFill(true)
-    painter:setStrokeWidth(0)
-    painter:setFillColor(0x00000000)
-    painter:drawRectangle(0, 0, w, h)
-    painter:setBlend(true)
-    painter:setStrokeWidth(1)
-    painter:setStrokeColor(0xFF000000)
-    for slot, t in pairs(slots) do
-      local p = POS[slot] or { 2, 20 }
-      painter:setFillColor(COLORS[t[2]] or COLORS.white)
-      painter:drawText(t[1], p[1], p[2])
-    end
-    layer:update()
-  else
-    if not buffer then buffer = console:createBuffer("HQAudio") end
-    buffer:clear()
-    for _, slot in ipairs({ "mark", "code" }) do
-      if slots[slot] then buffer:print(slots[slot][1] .. "\n") end
-    end
+    local ok, err = pcall(draw_canvas)
+    if ok then return end
+    console:log("HQAudio: on-screen text disabled: " .. tostring(err))
+    has_canvas, layer, painter = false, nil, nil
+  end
+  if not buffer then buffer = console:createBuffer("HQAudio") end
+  buffer:clear()
+  for _, slot in ipairs({ "mark", "code" }) do
+    if slots[slot] then buffer:print(slots[slot][1] .. "\n") end
   end
 end
 

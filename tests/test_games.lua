@@ -1,4 +1,5 @@
 -- Tests for rmz/games.lua
+-- Rockman Zero High Quality Audio v2. Copyright (c) 2026 Append (https://github.com/Appendko). zlib license.
 return function(T)
   local games = dofile(T.root .. "/rmz/games.lua")
   local t = {}
@@ -38,6 +39,9 @@ return function(T)
     local z2 = games.identify(0x4A323641)
     T.eq(z2.mute, 0x0203E972); T.eq(z2.music, 0x0203E950); T.eq(z2.stopcheck, 0x0202ED98)
     T.eq(z2.ED, 0xFEF8); T.eq(z2.Encounter, 0x759C)
+    local z2u, z2e = games.identify(0x45323641), games.identify(0x50323641)
+    T.eq(z2u.Encounter, 0x8354); T.eq(z2u.ED, 0x0CB0)
+    T.eq(z2e.Encounter, 0x8354); T.eq(z2e.ED, 0x0CB0)
     local z4 = games.identify(0x505A3442)
     T.eq(z4.mute, 0x0203D542); T.eq(z4.music, 0x0203D520); T.eq(z4.stopcheck, 0x0202EA78)
     T.eq(z4.ED, 0x32B0); T.eq(z4.TITLE2, 0x0430); T.eq(z4.TITLE3, 0x7808)
