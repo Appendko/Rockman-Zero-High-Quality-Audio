@@ -2,6 +2,8 @@
 -- Rockman Zero High Quality Audio v2. Copyright (c) 2026 Append (https://github.com/Appendko). zlib license.
 -- mGBA 0.10.x rejects its API inside coroutines: everything here runs at top level or in callbacks.
 -- 0.11 adds `canvas` (on-screen text) and `input` (keyboard); 0.10.x falls back to the console.
+-- Some 0.11 builds have a broken painter ("Invalid key" on every method): then only the HQ/LQ mark is
+-- drawn, from the small bitmap font below, and the other text goes to the console.
 
 local H = { name = "mgba" }
 
@@ -9,12 +11,22 @@ local KEYS = { pageup = "PAGE_UP", pagedown = "PAGE_DOWN", home = "HOME", ["end"
 local COLORS = { yellow = 0xFFFFFF00, red = 0xFFFF0000, white = 0xFFFFFFFF }
 local POS = { mark = { 2, 0 }, code = { 24, 0 }, msg = { 2, 146 } }
 local MESSAGE_FRAMES = 120
+local OUTLINE = 0xFF000000
+
+-- 5x7 glyphs for the mark only; "#" is a pixel.
+local MARK_FONT = {
+  H = { "#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#" },
+  L = { "#....", "#....", "#....", "#....", "#....", "#....", "#####" },
+  Q = { ".###.", "#...#", "#...#", "#...#", "#.#.#", "#..#.", ".##.#" },
+}
 
 local has_canvas = canvas ~= nil and image ~= nil
 local has_keys = input ~= nil and C ~= nil and C.KEY ~= nil
 
 local slots, dirty, msg_left = {}, false, 0
-local layer, painter, buffer
+local mode = has_canvas and "painter" or "console" -- "painter", "bitmap" or "console"
+local layer, painter, buffer, blank
+local mark_cache = {}
 
 -- `emu` is looked up when called: mGBA sets it only while a game is loaded.
 function H.read8(a) return emu:read8(a) end
@@ -38,7 +50,7 @@ end
 function H.text(slot, s, color) set_slot(slot, s, color or "white") end
 
 function H.message(s)
-  if has_canvas then
+  if mode == "painter" then
     set_slot("msg", s, "white")
     msg_left = MESSAGE_FRAMES
   else
@@ -68,12 +80,61 @@ local function draw_canvas()
   layer:update()
 end
 
+-- Builds an image of `s` (letters from MARK_FONT) in `argb`, with a 1-pixel outline.
+function H.mark_image(s, argb)
+  local n = #s
+  local img = image.new(n * 6 + 1, 9)
+  for pass = 1, 2 do
+    for i = 1, n do
+      local rows = MARK_FONT[s:sub(i, i)]
+      if rows then
+        for y = 1, 7 do
+          for x = 1, 5 do
+            if rows[y]:sub(x, x) == "#" then
+              local px, py = (i - 1) * 6 + x, y -- +1 margin for the outline
+              if pass == 1 then
+                for dx = -1, 1 do for dy = -1, 1 do img:setPixel(px + dx, py + dy, OUTLINE) end end
+              else
+                img:setPixel(px, py, argb)
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  return img
+end
+
+local function draw_bitmap()
+  if not blank then blank = image.new(layer.image.width, layer.image.height) end
+  layer.image:drawImageOpaque(blank, 0, 0)
+  local m = slots.mark
+  if m then
+    local key = m[1] .. "/" .. m[2]
+    if not mark_cache[key] then mark_cache[key] = H.mark_image(m[1], COLORS[m[2]] or COLORS.white) end
+    layer.image:drawImage(mark_cache[key], POS.mark[1], POS.mark[2])
+  end
+  layer:update()
+end
+
+local function first_line(err) return (tostring(err):match("^[^\n]*")) end
+
 local function redraw()
-  if has_canvas then
+  if mode == "painter" then
     local ok, err = pcall(draw_canvas)
     if ok then return end
-    console:log("HQAudio: on-screen text disabled: " .. (tostring(err):match("^[^\n]*")))
-    has_canvas, layer, painter = false, nil, nil
+    console:log("HQAudio: on-screen text disabled: " .. first_line(err))
+    mode, painter = layer and "bitmap" or "console", nil
+    if mode == "bitmap" then console:log("HQAudio: showing only the HQ/LQ mark on screen; other text goes to the console") end
+    if slots.msg then console:log(slots.msg[1]) end
+  end
+  if mode == "bitmap" then
+    local ok, err = pcall(draw_bitmap)
+    if not ok then
+      console:log("HQAudio: on-screen mark disabled: " .. first_line(err))
+      mode, layer = "console", nil
+    end
   end
   if not buffer then buffer = console:createBuffer("HQAudio") end
   buffer:clear()

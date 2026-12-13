@@ -126,12 +126,22 @@ return function(T)
     T.contains(env.buffer, "LQ")
   end
 
-  local function fake_canvas(env, draw_fails)
+  -- Fake mImage: records pixels and images drawn onto it.
+  local function fake_image(w, h)
+    local img = { width = w, height = h, px = {}, drawn = {} }
+    function img:setPixel(x, y, c) self.px[x .. "," .. y] = c end
+    function img:drawImage(src, x, y) self.drawn[#self.drawn + 1] = src end
+    function img:drawImageOpaque(src) self.drawn = {} end
+    return img
+  end
+
+  local function fake_canvas(env, draw_fails, no_bitmap)
     _G.C = nil
     _G.canvas = {
       screenWidth = function() return 240 end, screenHeight = function() return 160 end,
-      newLayer = function()
-        local layer = { image = {} }
+      newLayer = function(_, w, h)
+        local layer = { image = fake_image(w, h) }
+        env.layer = layer
         layer.update = function() env.updates = (env.updates or 0) + 1 end
         return layer
       end,
@@ -148,9 +158,16 @@ return function(T)
       env.drawn[#env.drawn + 1] = s
     end
     _G.image = { newPainter = function() return painter end }
+    if not no_bitmap then _G.image.new = fake_image end
   end
 
-  t["mGBA 0.11 canvas failure falls back to console buffer"] = function()
+  local function count_color(img, c)
+    local n = 0
+    for _, v in pairs(img.px) do if v == c then n = n + 1 end end
+    return n
+  end
+
+  t["mGBA 0.11 broken painter: HQ/LQ mark drawn as bitmap"] = function()
     reset()
     local env = new_env()
     fake_lcm(env)
@@ -160,6 +177,26 @@ return function(T)
     T.ok(ok, tostring(err))
     env.cb.frame(); env.cb.frame()
     reset()
+    T.contains(env.prints, "showing only the HQ/LQ mark")
+    local drawn = env.layer.image.drawn
+    T.eq(#drawn, 1)
+    -- "LQ" in red: L has 11 pixels, Q has 17
+    T.eq(count_color(drawn[1], 0xFFFF0000), 28)
+    T.ok(count_color(drawn[1], 0xFF000000) > 0, "outline drawn")
+    T.contains(env.buffer, "LQ")
+  end
+
+  t["mGBA 0.11 canvas failure falls back to console buffer"] = function()
+    reset()
+    local env = new_env()
+    fake_lcm(env)
+    fake_mgba(env, z3_ram())
+    fake_canvas(env, true, true)
+    local ok, err = pcall(dofile, T.root .. "/RMZ_HQAudio.lua")
+    T.ok(ok, tostring(err))
+    env.cb.frame(); env.cb.frame()
+    reset()
+    T.contains(env.prints, "on-screen mark disabled")
     local n = 0
     for _, s in ipairs(env.prints) do if tostring(s):find("on-screen text disabled", 1, true) then n = n + 1 end end
     T.eq(n, 1)
