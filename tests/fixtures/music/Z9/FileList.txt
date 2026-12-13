@@ -1,0 +1,6 @@
+--Fixture FileList
+0x0001	0x0101	0x0201	01	One	--01.ogg exists
+0x0002	0x0102	0x0202	02	Two	--only 02.flac exists
+0x0003	0x0103	0x0203	03	Three	--03.wav and 03.mp3 exist: .wav comes first
+0x0004	0x0104	0x0204	04	Four	--missing
+0x0005	0x0105	0x0205	05.mp3	Five	--explicit extension
