@@ -1,1 +1,6 @@
 docs/local-paths.md
+lib/
+build/
+NowPlaying.txt
+tests/tmp_*
+.superpowers/
