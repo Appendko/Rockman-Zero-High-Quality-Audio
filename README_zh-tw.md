@@ -22,19 +22,19 @@
 
 ## 安裝
 
-1. 下載 release 壓縮檔，解壓縮，會得到類似 `C:\Emu\RMZ_HQAudio-v2.0.0` 的資料夾。
+1. 下載 release 壓縮檔，解壓縮，會得到類似 `C:\Emu\RMZ_HQAudio-v2.0.1` 的資料夾。
    資料夾路徑請只用 ASCII 字元（英文字母、數字、`_`、`-`）：含非 ASCII 字元的路徑在模擬器的 Lua 中可能無法讀取。
 2. 把各遊戲的音訊檔放進 `music/Z1` ... `music/Z4`，檔名依照該資料夾的 `FileList.txt`
    （`01.ogg`、`02.ogg`……）。支援 OGG、FLAC、WAV、MP3，副檔名會自動判斷。
 3. **僅 BizHawk：** 用文字編輯器打開 `RMZ_HQAudio.lua`，把 `RMZ_DIR` 設為包含 `RMZ_HQAudio.lua` 的資料夾，例如
-   `local RMZ_DIR         = [[C:\Emu\RMZ_HQAudio-v2.0.0]]`。
+   `local RMZ_DIR         = [[C:\Emu\RMZ_HQAudio-v2.0.1]]`。
 
 ## 執行
 
 - **mGBA：** 載入 ROM，然後 *Tools > Scripting... > File > Load script*，選擇 `RMZ_HQAudio.lua`。
 - **BizHawk：** 載入 ROM，然後 *Tools > Lua Console > Script > Open Script*，選擇 `RMZ_HQAudio.lua`。
 
-主控台會顯示 `HQAudio 2.0.0 on ...` 與辨識到的遊戲。更換 ROM 時會自動重新辨識。
+主控台會顯示 `HQAudio 2.0.1 on ...` 與辨識到的遊戲。更換 ROM 時會自動重新辨識。
 
 ## 設定
 

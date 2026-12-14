@@ -74,7 +74,7 @@ return function(T)
     package.cpath = cpath_before
     reset()
     T.eq(ok, false); T.eq(err, "STOP_TEST")
-    T.contains(env.prints, "HQAudio 2.0.0 on bizhawk | luacousma fake")
+    T.contains(env.prints, "HQAudio 2.0.1 on bizhawk | luacousma fake")
     T.contains(env.prints, "Z3 (JP)")
     T.contains(env.prints, "track(s) not found") -- repo has FileLists but no audio
     T.contains(env.texts, "LQ")
@@ -85,6 +85,21 @@ return function(T)
     T.ok(eok, tostring(eerr))
     T.eq(env.stopped, nil) -- scripts share one Lua state: never stop other scripts' sounds
     T.ok(env.input_calls <= env.frames, "input.get at most once per frame: " .. env.input_calls .. " calls, " .. env.frames .. " frames")
+  end
+
+  t["non-English script folder: one clear message, nothing loaded"] = function()
+    reset()
+    local env = new_env()
+    fake_lcm(env)
+    fake_mgba(env, z3_ram())
+    _G.script = { dir = "C:/Emu/\230\180\155\229\133\139\228\186\186/RMZ_HQAudio" } -- UTF-8 for a CJK folder name
+    local ok, err = pcall(dofile, T.root .. "/RMZ_HQAudio.lua")
+    reset()
+    T.ok(ok, tostring(err))
+    T.contains(env.prints, "the script folder has non-English characters")
+    T.contains(env.prints, "only English letters and numbers")
+    for _, s in ipairs(env.prints) do T.eq(tostring(s):find("cannot load", 1, true), nil) end
+    T.eq(env.cb.frame, nil)
   end
 
   t["BizHawk: running twice puts the lib folder in cpath once"] = function()
@@ -121,7 +136,7 @@ return function(T)
     T.ok(env.cb.shutdown, "shutdown callback registered")
     env.cb.frame(); env.cb.frame()
     reset()
-    T.contains(env.prints, "HQAudio 2.0.0 on mgba")
+    T.contains(env.prints, "HQAudio 2.0.1 on mgba")
     T.contains(env.prints, "Z3 (JP)")
     T.contains(env.buffer, "LQ")
   end

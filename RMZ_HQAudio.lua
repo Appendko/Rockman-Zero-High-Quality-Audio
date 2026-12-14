@@ -16,7 +16,7 @@ local TAS_SAFE        = true   -- BizHawk: do not write the mute bytes while a m
 local LOG_FILE        = nil    -- also append messages to this file (useful for bug reports)
 --------------------------------------------------------------------------
 
-local VERSION = "2.0.0"
+local VERSION = "2.0.1"
 
 local host_name
 if callbacks ~= nil and console ~= nil then
@@ -60,6 +60,21 @@ if not is_absolute(dir) then
   return
 end
 dir = dir:gsub("\\", "/")
+
+-- The emulators pass paths as UTF-8, but Lua opens files through the Windows code page, so a path
+-- with any non-English character cannot be opened. Stop with a clear message instead.
+local function non_ascii(name, p)
+  if type(p) == "string" and p:find("[\128-\255]") then
+    log("HQAudio: " .. name .. " has non-English characters, which Lua cannot open: " .. p
+      .. " -- move it to a path with only English letters and numbers, e.g. C:\\Emu\\RMZ_HQAudio")
+    return true
+  end
+  return false
+end
+if non_ascii("the script folder", dir) or non_ascii("MUSIC_DIR", MUSIC_DIR)
+  or non_ascii("NOWPLAYING_FILE", NOWPLAYING and NOWPLAYING_FILE) or non_ascii("LOG_FILE", LOG_FILE) then
+  return
+end
 
 local function load_module(name)
   local ok, m = pcall(dofile, dir .. "/rmz/" .. name .. ".lua")

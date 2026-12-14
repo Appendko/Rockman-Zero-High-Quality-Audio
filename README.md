@@ -22,20 +22,20 @@ The scripts:
 
 ## Install
 
-1. Download the release zip and extract it. This gives a folder such as `C:\Emu\RMZ_HQAudio-v2.0.0`.
+1. Download the release zip and extract it. This gives a folder such as `C:\Emu\RMZ_HQAudio-v2.0.1`.
    Use a folder path with ASCII characters only (letters, digits, `_`, `-`): file paths with non-ASCII
    characters may fail in the emulators' Lua.
 2. Put the audio files of each game into `music/Z1` ... `music/Z4`, named as in that folder's `FileList.txt`
    (`01.ogg`, `02.ogg`, ...). OGG, FLAC, WAV and MP3 work; the extension is found automatically.
 3. **BizHawk only:** open `RMZ_HQAudio.lua` in a text editor and set `RMZ_DIR` to the folder that contains `RMZ_HQAudio.lua`, for example
-   `local RMZ_DIR         = [[C:\Emu\RMZ_HQAudio-v2.0.0]]`.
+   `local RMZ_DIR         = [[C:\Emu\RMZ_HQAudio-v2.0.1]]`.
 
 ## Run
 
 - **mGBA:** load the ROM, then *Tools > Scripting... > File > Load script* and choose `RMZ_HQAudio.lua`.
 - **BizHawk:** load the ROM, then *Tools > Lua Console > Script > Open Script* and choose `RMZ_HQAudio.lua`.
 
-The console shows `HQAudio 2.0.0 on ...` and the recognized game. Changing the ROM is detected automatically.
+The console shows `HQAudio 2.0.1 on ...` and the recognized game. Changing the ROM is detected automatically.
 
 ## Settings
 
