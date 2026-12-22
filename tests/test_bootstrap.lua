@@ -74,7 +74,7 @@ return function(T)
     package.cpath = cpath_before
     reset()
     T.eq(ok, false); T.eq(err, "STOP_TEST")
-    T.contains(env.prints, "HQAudio 2.0.1 on bizhawk | luacousma fake")
+    T.contains(env.prints, "HQAudio 2.1.0 on bizhawk | luacousma fake")
     T.contains(env.prints, "Z3 (JP)")
     T.contains(env.prints, "track(s) not found") -- repo has FileLists but no audio
     T.contains(env.texts, "LQ")
@@ -87,18 +87,180 @@ return function(T)
     T.ok(env.input_calls <= env.frames, "input.get at most once per frame: " .. env.input_calls .. " calls, " .. env.frames .. " frames")
   end
 
-  t["non-English script folder: one clear message, nothing loaded"] = function()
+  -- These tests run with the repo root as the working folder (see tests/run.lua).
+  local CJK = "C:/Emu/\230\180\155\229\133\139\228\186\186" -- UTF-8 for a CJK folder name
+  local real_open, real_popen, real_getinfo = io.open, io.popen, debug.getinfo
+
+  -- runs the script with some settings lines replaced: subs = { ["local MUSIC_DIR       = nil"] = "..." }
+  local function run_script(subs)
+    local fh = real_open(T.root .. "/RMZ_HQAudio.lua", "rb")
+    local src = fh:read("*a"); fh:close()
+    for from, to in pairs(subs or {}) do
+      local a, b = src:find(from, 1, true)
+      assert(a, "settings line not found: " .. from)
+      src = src:sub(1, a - 1) .. to .. src:sub(b + 1)
+    end
+    local chunk = assert((loadstring or load)(src, "@" .. T.root .. "/RMZ_HQAudio.lua"))
+    return pcall(chunk)
+  end
+
+  local function restore_io()
+    io.open, io.popen, debug.getinfo = real_open, real_popen, real_getinfo
+  end
+
+  -- BizHawk gives no file name for the script; its working folder is the script's folder
+  local function bizhawk_no_name(cwd_answer)
+    debug.getinfo = function(...)
+      local i = real_getinfo(...)
+      if i and i.source and i.source:find("RMZ_HQAudio.lua", 1, true) then i.source = "main" end
+      return i
+    end
+    io.popen = cwd_answer and function(cmd)
+      assert(cmd == "cd", cmd)
+      return { read = function() return cwd_answer end, close = function() end }
+    end or nil
+  end
+
+  t["mGBA, non-English folder, nothing found from the working folder: one clear message"] = function()
     reset()
     local env = new_env()
     fake_lcm(env)
     fake_mgba(env, z3_ram())
-    _G.script = { dir = "C:/Emu/\230\180\155\229\133\139\228\186\186/RMZ_HQAudio" } -- UTF-8 for a CJK folder name
+    _G.script = { dir = CJK .. "/RMZ_HQAudio" }
+    io.open = function(p, m) if p == "rmz/core.lua" then return nil end return real_open(p, m) end
+    local ok, err = pcall(dofile, T.root .. "/RMZ_HQAudio.lua")
+    restore_io(); reset()
+    T.ok(ok, tostring(err))
+    T.contains(env.prints, "the script folder has non-English characters")
+    T.contains(env.prints, "inside the mGBA folder")
+    T.contains(env.prints, "only English letters and numbers")
+    for _, s in ipairs(env.prints) do T.eq(tostring(s):find("cannot load", 1, true), nil) end
+    T.eq(env.cb.frame, nil)
+  end
+
+  t["mGBA, non-English folder, started in the script folder: runs with relative paths"] = function()
+    reset()
+    local env = new_env()
+    fake_lcm(env)
+    fake_mgba(env, z3_ram())
+    _G.script = { dir = CJK .. "/RMZ_HQAudio" }
+    local before = package.cpath
+    local ok, err = pcall(dofile, T.root .. "/RMZ_HQAudio.lua")
+    local after = package.cpath
+    package.cpath = before
+    T.ok(ok, tostring(err))
+    env.cb.frame(); env.cb.frame()
+    reset()
+    T.contains(env.prints, "HQAudio 2.1.0 on mgba")
+    T.contains(env.prints, "Z3 (JP)")
+    T.ok(after:find(".\\lib\\mgba\\?.dll;", 1, true) == 1, "relative cpath first: " .. after)
+  end
+
+  t["mGBA, non-English folder: finds the ending part of the path under the working folder"] = function()
+    reset()
+    local env = new_env()
+    fake_lcm(env)
+    fake_mgba(env, z3_ram())
+    _G.script = { dir = CJK .. "/tests/fixtures/relroot/RMZ_HQAudio" } -- only rmz/core.lua exists there
     local ok, err = pcall(dofile, T.root .. "/RMZ_HQAudio.lua")
     reset()
     T.ok(ok, tostring(err))
-    T.contains(env.prints, "the script folder has non-English characters")
-    T.contains(env.prints, "only English letters and numbers")
-    for _, s in ipairs(env.prints) do T.eq(tostring(s):find("cannot load", 1, true), nil) end
+    T.contains(env.prints, "cannot open tests/fixtures/relroot/RMZ_HQAudio/rmz/host_mgba.lua")
+  end
+
+  t["relative RMZ_DIR starts from the working folder"] = function()
+    reset()
+    local env = new_env()
+    fake_lcm(env)
+    fake_mgba(env, z3_ram())
+    local ok, err = run_script({ ["local RMZ_DIR         = nil"] =
+      "local RMZ_DIR         = [[tests\\fixtures\\relroot\\RMZ_HQAudio\\]]" })
+    reset()
+    T.ok(ok, tostring(err))
+    T.contains(env.prints, "cannot open tests/fixtures/relroot/RMZ_HQAudio/rmz/host_mgba.lua")
+  end
+
+  t["non-English RMZ_DIR: one clear message"] = function()
+    reset()
+    local env = new_env()
+    fake_lcm(env)
+    fake_mgba(env, z3_ram())
+    local ok, err = run_script({ ["local RMZ_DIR         = nil"] = "local RMZ_DIR         = [[" .. CJK .. "]]" })
+    reset()
+    T.ok(ok, tostring(err))
+    T.contains(env.prints, "RMZ_DIR has non-English characters")
+    T.eq(env.cb.frame, nil)
+  end
+
+  t["BizHawk without RMZ_DIR: asks Windows for the folder, absolute cpath"] = function()
+    reset()
+    local env = new_env()
+    fake_lcm(env)
+    fake_bizhawk(env, z3_ram(), 2)
+    bizhawk_no_name((T.root:gsub("/", "\\")))
+    local before = package.cpath
+    local ok, err = pcall(dofile, T.root .. "/RMZ_HQAudio.lua")
+    local after = package.cpath
+    package.cpath = before
+    restore_io(); reset()
+    T.eq(ok, false); T.eq(err, "STOP_TEST")
+    T.contains(env.prints, "found the script folder by asking Windows")
+    T.contains(env.prints, "Set RMZ_DIR to start faster")
+    T.contains(env.prints, "HQAudio 2.1.0 on bizhawk")
+    T.ok(after:find(T.root:gsub("/", "\\") .. "\\lib\\bizhawk\\?.dll;", 1, true) == 1, "absolute cpath: " .. after)
+  end
+
+  t["BizHawk without RMZ_DIR and without io.popen: one clear message"] = function()
+    reset()
+    local env = new_env()
+    fake_lcm(env)
+    fake_bizhawk(env, z3_ram(), 2)
+    bizhawk_no_name(nil)
+    local ok, err = pcall(dofile, T.root .. "/RMZ_HQAudio.lua")
+    restore_io(); reset()
+    T.ok(ok, tostring(err))
+    T.contains(env.prints, "cannot find the script folder")
+    T.contains(env.prints, "set RMZ_DIR")
+    T.eq(#env.exits, 0)
+  end
+
+  t["BizHawk: folder from Windows cannot be opened: one clear message"] = function()
+    reset()
+    local env = new_env()
+    fake_lcm(env)
+    fake_bizhawk(env, z3_ram(), 2)
+    bizhawk_no_name("C:\\Emu\\??\\RMZ_HQAudio") -- characters missing from the code page come back as '?'
+    local ok, err = pcall(dofile, T.root .. "/RMZ_HQAudio.lua")
+    restore_io(); reset()
+    T.ok(ok, tostring(err))
+    T.contains(env.prints, "characters Windows cannot pass to Lua")
+    T.eq(#env.exits, 0)
+  end
+
+  t["relative MUSIC_DIR and NOWPLAYING_FILE start from the script folder"] = function()
+    reset()
+    local env = new_env()
+    fake_lcm(env)
+    fake_mgba(env, z3_ram())
+    local ok, err = run_script({
+      ["local MUSIC_DIR       = nil"] = "local MUSIC_DIR       = [[tests\\fixtures\\music]]",
+      ["local NOWPLAYING_FILE = nil"] = "local NOWPLAYING_FILE = [[build\\test_nowplaying.txt]]",
+    })
+    T.ok(ok, tostring(err))
+    env.cb.frame(); env.cb.frame()
+    reset()
+    T.contains(env.prints, T.root .. "/tests/fixtures/music/Z3")
+  end
+
+  t["non-English MUSIC_DIR: one clear message"] = function()
+    reset()
+    local env = new_env()
+    fake_lcm(env)
+    fake_mgba(env, z3_ram())
+    local ok, err = run_script({ ["local MUSIC_DIR       = nil"] = "local MUSIC_DIR       = [[" .. CJK .. "]]" })
+    reset()
+    T.ok(ok, tostring(err))
+    T.contains(env.prints, "MUSIC_DIR has non-English characters")
     T.eq(env.cb.frame, nil)
   end
 
@@ -136,7 +298,7 @@ return function(T)
     T.ok(env.cb.shutdown, "shutdown callback registered")
     env.cb.frame(); env.cb.frame()
     reset()
-    T.contains(env.prints, "HQAudio 2.0.1 on mgba")
+    T.contains(env.prints, "HQAudio 2.1.0 on mgba")
     T.contains(env.prints, "Z3 (JP)")
     T.contains(env.buffer, "LQ")
   end

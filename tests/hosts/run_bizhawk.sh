@@ -24,5 +24,5 @@ done
 sleep 5
 kill "$PID" 2>/dev/null || true
 cat "$STAGE/smoke_log.txt" 2>/dev/null || echo "(no log file)"
-grep -q "HQAudio 2.0.1 on bizhawk" "$STAGE/smoke_log.txt" && grep -q "HQAudio: play 0x" "$STAGE/smoke_log.txt" \
+grep -q "HQAudio 2.1.0 on bizhawk" "$STAGE/smoke_log.txt" && grep -q "HQAudio: play 0x" "$STAGE/smoke_log.txt" \
   && echo "SMOKE: PASS" || { echo "SMOKE: FAIL"; exit 1; }

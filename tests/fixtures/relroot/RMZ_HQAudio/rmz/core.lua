@@ -1,0 +1,1 @@
+-- marker for test_bootstrap: a folder that rmz/core.lua is found in
