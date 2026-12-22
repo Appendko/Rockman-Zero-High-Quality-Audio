@@ -106,17 +106,22 @@ local function find_dir()
   if not exists(d .. "/rmz/core.lua") then
     return nil, "the script folder has characters Windows cannot pass to Lua: " .. d .. " -- " .. ENGLISH_ONLY
   end
-  return d, string.format("found the script folder by asking Windows (%.1f s). Set RMZ_DIR to start faster.",
+  local note = string.format("found the script folder by asking Windows (%.1f s). Set RMZ_DIR to start faster.",
     os.clock() - t0)
+  -- Luacousma reads paths as UTF-8, and this one is in the code page: with non-English characters, give
+  -- files the relative path (it suits both) and keep the absolute one for the DLL only.
+  if non_ascii(d) then return rel, note, d end
+  return d, note
 end
 
-local dir, note = find_dir()
+-- dir: for files (absolute, or relative to the working folder); dll_dir: for the DLL (BizHawk: absolute)
+local dir, note, dll_dir = find_dir()
 if not dir then
   log("HQAudio: " .. (note or ("cannot find the script folder. Open RMZ_HQAudio.lua in a text editor and set "
     .. "RMZ_DIR to the full path of the script's folder, e.g. local RMZ_DIR = [[C:\\path\\to\\RMZ_HQAudio]]")))
   return
 end
-if note then log("HQAudio: " .. note) end
+dll_dir = dll_dir or dir
 
 -- typed settings are UTF-8 too: stop with a clear message instead of failing later
 for _, s in ipairs({ { "MUSIC_DIR", MUSIC_DIR }, { "NOWPLAYING_FILE", NOWPLAYING and NOWPLAYING_FILE },
@@ -135,6 +140,7 @@ if LOG_FILE and not logfile then
   logfile = io.open(here(LOG_FILE), "a")
   if not logfile then log("HQAudio: cannot open LOG_FILE " .. here(LOG_FILE)) end
 end
+if note then log("HQAudio: " .. note) end
 
 local function load_module(name)
   local ok, m = pcall(dofile, dir .. "/rmz/" .. name .. ".lua")
@@ -152,7 +158,7 @@ local core = filelist and load_module("core")
 if not core then return end
 
 -- BizHawk needs an absolute folder here (it leaves the working folder out of the DLL search); mGBA takes either.
-local cpath_entry = (dir .. "/lib/" .. host_name):gsub("/", "\\") .. "\\?.dll;"
+local cpath_entry = (dll_dir .. "/lib/" .. host_name):gsub("/", "\\") .. "\\?.dll;"
 if not package.cpath:find(cpath_entry, 1, true) then
   package.cpath = cpath_entry .. package.cpath
 end

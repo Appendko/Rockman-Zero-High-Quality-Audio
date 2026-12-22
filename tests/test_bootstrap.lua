@@ -210,6 +210,30 @@ return function(T)
     T.ok(after:find(T.root:gsub("/", "\\") .. "\\lib\\bizhawk\\?.dll;", 1, true) == 1, "absolute cpath: " .. after)
   end
 
+  t["BizHawk, folder from Windows has non-English characters: files relative, DLL absolute"] = function()
+    reset()
+    local env = new_env()
+    fake_lcm(env)
+    fake_bizhawk(env, z3_ram(), 2)
+    local BIG5 = "C:\\Emu\\\172\195\167\74\164\72" -- a CJK folder name in the Big5 code page, as `cd` gives it
+    bizhawk_no_name(BIG5)
+    -- Lua opens code-page paths: let the fake folder stand for the repo root
+    io.open = function(p, m)
+      local pre = BIG5:gsub("\\", "/")
+      if p:sub(1, #pre) == pre then p = T.root .. p:sub(#pre + 1) end
+      return real_open(p, m)
+    end
+    local before = package.cpath
+    local ok, err = pcall(dofile, T.root .. "/RMZ_HQAudio.lua")
+    local after = package.cpath
+    package.cpath = before
+    restore_io(); reset()
+    T.eq(ok, false); T.eq(err, "STOP_TEST")
+    T.contains(env.prints, "found the script folder by asking Windows")
+    T.contains(env.prints, "tracks from ./music/Z3")
+    T.ok(after:find(BIG5 .. "\\lib\\bizhawk\\?.dll;", 1, true) == 1, "absolute cpath: " .. after)
+  end
+
   t["BizHawk without RMZ_DIR and without io.popen: one clear message"] = function()
     reset()
     local env = new_env()
