@@ -18,24 +18,42 @@ The scripts:
 | Emulator | Version | Notes |
 |---|---|---|
 | mGBA | 0.10.5 or later (Windows) | 0.11 adds on-screen marks and hotkeys |
-| BizHawk | 2.11.1 (Windows) | `RMZ_DIR` must be set (see below) |
+| BizHawk | 2.11.1 (Windows) | setting `RMZ_DIR` makes it start faster (see below) |
 
 ## Install
 
-1. Download the release zip and extract it. This gives a folder such as `C:\Emu\RMZ_HQAudio-v2.0.1`.
-   Use a folder path with ASCII characters only (letters, digits, `_`, `-`): file paths with non-ASCII
-   characters may fail in the emulators' Lua.
+1. Download the release zip and extract it. This gives a folder such as `C:\Emu\RMZ_HQAudio-v2.1.0`.
+   A folder whose path has only English letters and numbers always works; for other folders see
+   [Folders with non-English names](#folders-with-non-english-names).
 2. Put the audio files of each game into `music/Z1` ... `music/Z4`, named as in that folder's `FileList.txt`
    (`01.ogg`, `02.ogg`, ...). OGG, FLAC, WAV and MP3 work; the extension is found automatically.
-3. **BizHawk only:** open `RMZ_HQAudio.lua` in a text editor and set `RMZ_DIR` to the folder that contains `RMZ_HQAudio.lua`, for example
-   `local RMZ_DIR         = [[C:\Emu\RMZ_HQAudio-v2.0.1]]`.
+3. **Optional, BizHawk:** without `RMZ_DIR` the script asks Windows for its folder when it starts, which can
+   freeze BizHawk for a few seconds. To skip that, open `RMZ_HQAudio.lua` in a text editor and set `RMZ_DIR` to
+   the folder that contains `RMZ_HQAudio.lua`, for example
+   `local RMZ_DIR         = [[C:\Emu\RMZ_HQAudio-v2.1.0]]`.
+
+### Folders with non-English names
+
+The emulators' Lua cannot open a full path with non-English characters (for example a Chinese or Japanese
+folder name). The script avoids full paths where it can:
+
+- **BizHawk:** works in such a folder when `RMZ_DIR` is not set, as long as Windows can write the folder name in
+  its language setting (a Traditional Chinese Windows cannot write Japanese kana, for example).
+- **mGBA:** put the `RMZ_HQAudio` folder inside the mGBA folder and start mGBA from `mGBA.exe` (for example by
+  double-clicking it). The folders above the mGBA folder may then have any name; the `RMZ_HQAudio` folder
+  itself must have an English name.
+- Paths typed into the settings must use English letters and numbers only. A relative path such as `[[music]]`
+  avoids the problem.
+
+If the folder cannot be used, the console says so. Moving it to a folder such as `C:\Emu\RMZ_HQAudio` always
+works.
 
 ## Run
 
 - **mGBA:** load the ROM, then *Tools > Scripting... > File > Load script* and choose `RMZ_HQAudio.lua`.
 - **BizHawk:** load the ROM, then *Tools > Lua Console > Script > Open Script* and choose `RMZ_HQAudio.lua`.
 
-The console shows `HQAudio 2.0.1 on ...` and the recognized game. Changing the ROM is detected automatically.
+The console shows `HQAudio 2.1.0 on ...` and the recognized game. Changing the ROM is detected automatically.
 
 ## Settings
 
@@ -43,14 +61,14 @@ At the top of `RMZ_HQAudio.lua`:
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `RMZ_DIR` | `nil` | folder of the script; found automatically in mGBA, required in BizHawk |
-| `MUSIC_DIR` | `nil` | music folder (must be an absolute path when set); default `RMZ_DIR/music` |
+| `RMZ_DIR` | `nil` | folder of the script; usually found automatically. In BizHawk, setting it skips a wait at start. A relative path starts from the folder the emulator was started in |
+| `MUSIC_DIR` | `nil` | music folder; default `music` next to the script. A relative path starts from the script's folder |
 | `VOLUME` | `50` | 0-100; 50 is the original loudness |
 | `NOWPLAYING` | `true` | write the current title to `NowPlaying.txt` (e.g. for an OBS text source) |
-| `NOWPLAYING_FILE` | `nil` | path of that file (must be an absolute path when set); default `RMZ_DIR/NowPlaying.txt` |
+| `NOWPLAYING_FILE` | `nil` | path of that file; default `NowPlaying.txt` next to the script. A relative path starts from the script's folder |
 | `SHOW_MARK` | `true` | show `HQ` (Remastered Track playing) or `LQ` (GBA music) |
 | `TAS_SAFE` | `true` | BizHawk: do not change RAM while a movie is recording or playing back, so movies stay in sync |
-| `LOG_FILE` | `nil` | also write messages to this file (attach it to bug reports) |
+| `LOG_FILE` | `nil` | also write messages to this file (attach it to bug reports). A relative path starts from the script's folder |
 
 ## Hotkeys and marks
 
@@ -87,7 +105,9 @@ JP-code  US-code  EU-code  file  title  [options]  [--comment]
 
 | Message | Fix |
 |---|---|
-| `cannot find the script folder` | set `RMZ_DIR` (BizHawk always needs it) |
+| `cannot find the script folder` | set `RMZ_DIR` to the full path of the folder that contains `RMZ_HQAudio.lua` |
+| `has non-English characters` or `characters Windows cannot pass to Lua` | see [Folders with non-English names](#folders-with-non-english-names) |
+| `found the script folder by asking Windows` | not an error (BizHawk). Set `RMZ_DIR` to skip this wait at start |
 | `cannot load rmz/...` | set `RMZ_DIR` to the folder that contains `RMZ_HQAudio.lua`, and keep the `rmz` folder next to it |
 | `cannot load Luacousma` | keep `lib/mgba` and `lib/bizhawk` next to the script; use a supported emulator version |
 | `track(s) not found` | check the audio file names against `FileList.txt` |
